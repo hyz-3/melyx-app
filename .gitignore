@@ -1,0 +1,9 @@
+# Programas prontos: vão nas Releases, não no código
+/app/
+/release/
+/MELYX-Instalador.exe
+target/
+
+# Nunca publicar: chave de assinatura e logins
+*.key
+dados/

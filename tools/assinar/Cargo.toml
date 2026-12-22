@@ -1,0 +1,10 @@
+[package]
+name = "assinar"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+ed25519-compact = "2"
+
+[workspace]

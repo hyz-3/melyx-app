@@ -1,0 +1,44 @@
+/* Mesma cara da abertura do app: nome branco, fundo escuro e a barra da marca. */
+:root {
+  --ink: #f4f0ee; --dim: #b3a9ae; --base: #100e14;
+  --lift: rgb(255 240 245 / .07); --lift2: rgb(255 240 245 / .13);
+  color: var(--ink); color-scheme: dark; font: 14px/1.4 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; user-select: none; cursor: default; }
+body { background: radial-gradient(330px 210px at 50% 50%, #1b1620, var(--base)) var(--base); }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.close { position: absolute; top: 0; right: 0; width: 46px; height: 36px; display: grid; place-items: center; background: none; color: var(--dim); transition: opacity .3s; }
+.close:hover { background: #c42b1c; color: #fff; }
+.close svg { width: 10px; height: 10px; fill: none; stroke: currentColor; }
+h1 { position: absolute; left: 0; right: 0; top: calc(50% - 24px); margin: 0; translate: 0 -50%; text-align: center; font: 700 40px/1 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: .13em; text-indent: .13em; transform: translateY(-131px); transition: transform .7s cubic-bezier(.5, .05, .15, 1); }
+.busy h1 { transform: none; }
+
+form { position: absolute; inset: 104px 28px 24px; display: flex; flex-direction: column; gap: 10px; transition: opacity .35s; }
+.busy form, .busy .close { opacity: 0; pointer-events: none; }
+.choice { display: grid; grid-template-columns: 18px 1fr; gap: 2px 12px; padding: 12px 14px 14px; border-radius: 10px; background: var(--lift); cursor: pointer; transition: background .2s; }
+.choice:hover, .choice:has(:checked) { background: var(--lift2); }
+.choice input[type=radio] { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--ink); }
+.choice strong, .choice small { display: block; }
+.choice strong { font-weight: 600; }
+.choice small { color: var(--dim); font-size: 12.5px; }
+.path { grid-column: 2; min-width: 0; width: 100%; height: 32px; margin-top: 8px; padding: 0 10px; font: 12.5px 'Segoe UI', sans-serif; color: var(--dim); background: rgb(0 0 0 / .28); border: 0; border-radius: 6px; outline: 0; text-overflow: ellipsis; cursor: inherit; }
+.choice:has(:checked) .path { color: var(--ink); }
+.path::placeholder { color: var(--dim); }
+.pick { grid-column: 2; display: flex; gap: 8px; }
+.pick button { flex: none; height: 32px; margin-top: 8px; padding: 0 14px; border-radius: 6px; background: var(--lift2); font-size: 13px; font-weight: 600; }
+.pick button:hover { background: rgb(255 240 245 / .22); }
+.error { flex: 1; margin: 0; font-size: 12.5px; line-height: 1.35; color: #ff8d95; display: grid; place-items: center; text-align: center; }
+.go { height: 40px; border-radius: 20px; background: var(--ink); color: #17131a; font-weight: 600; }
+.go:hover { background: #fff; }
+.go:disabled { opacity: .35; cursor: default; }
+
+.work { position: absolute; left: calc(50% - 130px); width: 260px; top: calc(50% + 40px); opacity: 0; transition: opacity .4s; }
+.work.on { opacity: 1; }
+.load { position: relative; height: 4px; border-radius: 2px; background: var(--lift2); }
+.load i { position: absolute; inset: 0; clip-path: inset(0 100% 0 0 round 2px); transition: clip-path .12s linear;
+  background: linear-gradient(90deg, #ff1a5c, #ff3333 17%, #ff8524 33%, #ffe624 50%, #6beb57 67%, #17d67a 83%, #1affbd); }
+.facts { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
