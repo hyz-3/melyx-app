@@ -91,6 +91,33 @@ svg .f { fill: currentColor; }
 .side p { margin: 0 12px; color: var(--dim); font-size: 13px; }
 
 main { overflow-y: auto; padding: 8px 28px 40px 20px; outline: 0; }
+/* Início: duas telas, uma embaixo da outra. Só elas se movem; as barras ficam. */
+.body { overflow: clip; }
+main, .welcome { grid-area: 1 / 2; min-width: 0; min-height: 0; }
+.welcome { outline: 0; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(16px, 9vh, 104px) 28px 14px 44px; }
+body:not([data-home]) .welcome, .in-song .welcome { display: none; }
+[data-home=welcome] main { transform: translateY(100%); }
+[data-home=discover] .welcome { transform: translateY(-100%); }
+body:not(.sliding) :is(main, .welcome)[inert] { visibility: hidden; }
+/* Fundo calmo na primeira tela: sem a luz da capa. */
+[data-home=welcome]:not(.in-song) { --amb: #100e14 !important; --floor: #0c0a0f; }
+.welcome h1 { margin: 0; font: 650 clamp(30px, 4.4vw, 56px)/1.1 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.welcome > p { margin: 10px 0 0; font-size: 17px; color: var(--dim); }
+.wel-lists { width: 100%; margin-top: clamp(20px, 8vh, 84px); }
+.wel-lists > p { margin: 0 0 16px; color: var(--dim); }
+.wel-lists section { margin: 0; }
+.wel-lists .top h2 { font-size: 15px; font-weight: 600; color: var(--dim); letter-spacing: 0; }
+.wel-lists .cards { grid-auto-columns: clamp(112px, 25vh, 196px); gap: 24px; }
+.wel-lists .card span { display: none; }
+.wel-lists .ghost { height: auto; aspect-ratio: 1; }
+.explore { margin: auto auto 0; padding: 8px 16px; display: grid; justify-items: center; gap: 7px; flex: none; color: var(--dim); font-size: 13px; border-radius: 10px; }
+.explore:hover, [data-armed] .explore { color: var(--ink); }
+.explore svg { width: 16px; height: 16px; animation: nudge 2.6s ease-in-out infinite; }
+/* Um gesto enche metade; o segundo troca de tela. */
+.explore i { width: 44px; height: 2px; border-radius: 1px; background: var(--lift2); position: relative; }
+.explore i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #ff2560, #ff7a2e 32%, #fff02e 50%, #45e36a 68%, #1fffc0); clip-path: inset(0 100% 0 0); transition: clip-path .3s; }
+[data-armed] .explore i::after { clip-path: inset(0 50% 0 0); }
+@keyframes nudge { 50% { transform: translateY(3px); } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgb(255 240 245 / .16); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: none; }
@@ -139,7 +166,16 @@ section { margin-bottom: 34px; }
 .row strong { font-weight: 500; }
 .row strong, .row .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .s, .row .d { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
-.row:disabled { opacity: .4; }
+.row { cursor: pointer; }
+.row.off { opacity: .4; cursor: default; }
+/* O botão de adicionar aparece no lugar da duração quando se passa o mouse. */
+.row { position: relative; }
+.row > .plus { position: absolute; right: 6px; top: calc(50% - 18px); opacity: 0; }
+.row:is(:hover, :focus-within) > .plus { opacity: 1; }
+.row:is(:hover, :focus-within):has(> .plus) > .d { opacity: 0; }
+.recs .row { grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) auto 36px 36px; }
+.recs .row > .plus { position: static; opacity: 1; }
+.recs .row:has(> .plus) > .d { opacity: 1 !important; }
 .moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .moods button { height: 48px; padding: 0 16px; text-align: left; font-weight: 600; border-radius: 8px; background: var(--lift); }
 .moods button:hover { background: var(--lift2); }
@@ -186,6 +222,76 @@ input[type=range]:is(:hover, :focus-visible)::-webkit-slider-thumb { opacity: 1;
 .seek::-webkit-slider-runnable-track { border-radius: 0; background: linear-gradient(90deg, var(--hot) var(--p), var(--lift2) var(--p)) !important; }
 .vol { width: 96px; height: 16px; }
 
+/* Página da música: ocupa o lugar das telas, com a barra e a lateral no lugar. */
+.bar:not([data-empty]) { cursor: pointer; }
+#expand svg { transition: transform .3s; }
+.in-song #expand svg { transform: rotate(180deg); }
+.song { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 36px; padding: 8px 20px 0; }
+.song-now { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 24px; }
+.look { display: flex; gap: 2px; padding: 3px; margin-bottom: 18px; border-radius: 17px; background: var(--lift); flex: none; }
+.look button { height: 28px; padding: 0 16px; border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.look button[aria-checked=true] { color: var(--ink); background: var(--lift2); }
+@keyframes look-busy { 50% { opacity: .45; } }
+.look.busy button[aria-checked=true] { animation: look-busy 1s infinite; }
+.song-now { container-type: size; }
+.film { flex: none; width: min(100cqw, (100cqh - 156px) * 16 / 9); aspect-ratio: 16 / 9; background: #000 center / contain no-repeat; }
+.song-now img { max-width: min(100%, 480px); min-height: 0; max-height: calc(100% - 132px); object-fit: contain; border-radius: 12px; box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+.song-now strong { margin-top: 20px; max-width: 100%; font: 650 22px/1.25 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: -.01em; }
+.song-now strong, .song-now span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.song-now span { margin-top: 4px; color: var(--dim); }
+/* Modo teatro: o vídeo ocupa o miolo do app. Tela cheia: a tela inteira. */
+.song { position: relative; }
+[data-size] .song-now { container-type: normal; }
+[data-size] .film { position: absolute; inset: 0; width: auto; aspect-ratio: auto; z-index: 1; }
+[data-size] :is(.look, .song-side) { visibility: hidden; }
+[data-size=full] .film { position: fixed; z-index: 50; }
+[data-size=full] .bar { position: fixed; inset: auto 0 0; z-index: 51; visibility: hidden; background: var(--base); }
+[data-size=full][data-bar] .bar { visibility: visible; }
+[data-size=full]:not([data-bar]) { cursor: none; }
+.song-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.song-tabs { display: flex; gap: 4px; margin-bottom: 10px; flex: none; }
+.song-tabs button { height: 34px; padding: 0 14px; border-radius: 8px; color: var(--dim); font-weight: 600; }
+.song-tabs button:hover { color: var(--ink); background: var(--lift); }
+.song-tabs button[aria-selected=true] { color: var(--ink); background: var(--lift2); }
+.pane { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 24px 0; outline: 0; }
+.queue .row, .pane .rows:not(.cols) .row { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 0; }
+.queue .row > :first-child, .pane .rows:not(.cols) .row > :first-child { grid-row: 1 / 3; }
+.queue .row > .s, .pane .rows:not(.cols) .row > .s { grid-column: 2; grid-row: 2; }
+.queue .row > .d, .pane .rows:not(.cols) .row > .d { grid-column: 3; grid-row: 1 / 3; }
+.lyrics { margin: 4px 0 24px; padding: 0 8px; font-size: 18px; line-height: 1.75; font-weight: 500; white-space: pre-wrap; user-select: text; cursor: text; }
+.auto { width: 100%; display: flex; align-items: center; gap: 14px; margin: 14px 0 8px; padding: 12px 14px; border-radius: 10px; background: var(--lift); text-align: left; }
+.auto:hover { background: var(--lift2); }
+.auto span { flex: 1; }
+.auto strong, .auto small { display: block; }
+.auto strong { font-weight: 600; }
+.auto small { color: var(--dim); font-size: 13px; }
+.auto i { flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--lift2); position: relative; transition: background .2s; }
+.auto i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transition: transform .2s; }
+.auto[aria-checked=true] i { background: var(--hot); }
+.auto[aria-checked=true] i::after { transform: translateX(16px); }
+.queue-end { margin: 16px 8px 0; color: var(--dim); font-size: 13px; }
+.wait { display: grid; gap: 8px; }
+.wait .ghost { height: 56px; }
+.pane .msg { margin-top: 8vh; }
+
+dialog { width: min(380px, calc(100vw - 40px)); padding: 24px; border: 0; border-radius: 14px; background: #2a232d; color: var(--ink); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+dialog::backdrop { background: rgb(8 6 10 / .6); }
+dialog h2 { margin: 0 0 18px; font: 650 20px/1.2 'Segoe UI Variable Display', 'Segoe UI', sans-serif; }
+dialog label { display: block; margin-bottom: 14px; font-size: 13px; color: var(--dim); }
+dialog input, dialog select { display: block; width: 100%; height: 38px; margin-top: 6px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--ink); background: rgb(0 0 0 / .28); border: 0; border-radius: 8px; user-select: text; }
+dialog option { background: #2a232d; }
+dialog .error { margin: 0; min-height: 20px; font-size: 13px; color: #ff8d95; }
+dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.which { margin: -10px 0 14px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lists { max-height: 300px; overflow-y: auto; }
+.lists p { margin: 10px 12px; color: var(--dim); }
+.choice { width: 100%; min-height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 8px; text-align: left; }
+.choice:not(:disabled):hover { background: var(--lift2); }
+.choice span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice small { color: var(--dim); }
+.quiet { height: 34px; padding: 0 14px; border-radius: 17px; color: var(--dim); font-weight: 600; }
+.quiet:hover { color: var(--ink); background: var(--lift2); }
+
 /* Troca de serviço: as peças voam por cima de tudo, abaixo da faixa. */
 .stage { position: fixed; inset: var(--strip) 0 0; z-index: 8; pointer-events: none; }
 .bit { position: absolute; will-change: transform; }
@@ -193,7 +299,11 @@ input[type=range]:is(:hover, :focus-visible)::-webkit-slider-thumb { opacity: 1;
 /* Listas e colunas cortam o que passa da borda; aqui a borda vira a da janela. */
 .fly main, .fly .cards:not(.grid), .fly .cols { --gap: calc(var(--side) + 20px); scroll-snap-type: none; }
 .fly main { margin-left: calc(-1 * var(--side)); padding-left: var(--gap); overflow-x: clip; }
+.fly .welcome, .fly .welcome .cards { --gap: calc(var(--side) + 44px) !important; }
+.fly .welcome { margin-left: calc(-1 * var(--side)); padding-left: var(--gap); }
 .fly .cards:not(.grid), .fly .cols { margin-left: calc(-1 * var(--gap)); padding-left: var(--gap); }
+/* O mesmo truque da borda, para a lista da página da música. */
+.fly .pane { margin-left: -100vw; padding-left: 100vw; overflow-x: clip; }
 .toast { position: fixed; z-index: 10; left: 50%; bottom: 112px; translate: -50%; padding: 10px 16px; border-radius: 8px; background: var(--ink); color: #17131a; font-weight: 500; }
 
 /* Abertura: fica por cima de tudo, centrada na janela pequena. */
@@ -209,9 +319,14 @@ input[type=range]:is(:hover, :focus-visible)::-webkit-slider-thumb { opacity: 1;
 /* Com um site à mostra, só a faixa de cima aparece. */
 body:not(.fly):is([data-mode=spotify], [data-mode=site]) :is(.body, .bar) { visibility: hidden; }
 
+@media (max-height: 700px) {
+  .welcome { padding-top: 24px; padding-bottom: 8px; }
+  .wel-lists { margin-top: 26px; }
+}
 @media (max-width: 1020px) {
   :root { --side: 188px; }
   .vol { width: 64px; }
   .time { display: none; }
+  .song { gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(280px, 1.1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }

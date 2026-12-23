@@ -67,10 +67,11 @@ unsafe extern "system" fn frame(
             _ => return DefSubclassProc(hwnd, msg, wparam, lparam),
         }
         let params = lparam as *mut NCCALCSIZE_PARAMS;
-        let top = (*params).rgrc[0].top;
+        let whole = (*params).rgrc[0];
+        let top = whole.top;
         let result = DefSubclassProc(hwnd, msg, wparam, lparam);
-        // Maximizada, a janela passa da tela na largura da borda.
-        let hidden = if IsZoomed(hwnd) != 0 {
+        // Maximizada, a janela passa da tela na largura da borda; em tela cheia, não.
+        let hidden = if IsZoomed(hwnd) != 0 && !fills_monitor(&whole) {
             let dpi = GetDpiForWindow(hwnd);
             GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
                 + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
@@ -112,13 +113,21 @@ fn client(hwnd: HWND) -> (POINT, i32, i32) {
         (at, r.right, r.bottom)
     }
 }
-fn work_area(at: POINT) -> RECT {
+/// A área livre e a área inteira do monitor.
+fn monitor(at: POINT) -> (RECT, RECT) {
     unsafe {
         let mut info: MONITORINFO = zeroed();
         info.cbSize = size_of::<MONITORINFO>() as u32;
         GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &mut info);
-        info.rcWork
+        (info.rcWork, info.rcMonitor)
     }
+}
+fn work_area(at: POINT) -> RECT {
+    monitor(at).0
+}
+fn fills_monitor(r: &RECT) -> bool {
+    let all = monitor(POINT { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }).1;
+    (r.left, r.top, r.right, r.bottom) == (all.left, all.top, all.right, all.bottom)
 }
 fn place(hwnd: HWND, r: &RECT) {
     let (w, h) = (r.right - r.left, r.bottom - r.top);

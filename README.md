@@ -10,6 +10,8 @@ YouTube Music e Spotify em um só app para Windows, com troca rápida entre os d
 
 - Um botão troca entre YT Music e Spotify, com as duas contas conectadas.
 - Layout próprio para o YouTube Music: início, busca, biblioteca, playlists e player.
+- Página da música com fila, letra, relacionados e vídeo, com legendas, modo teatro e tela cheia.
+- Cria playlists, adiciona músicas e sugere outras para completar.
 - Abre links dos dois serviços colados na busca.
 - Continua tocando na bandeja com a janela fechada.
 - Pode iniciar com o Windows.

@@ -16,7 +16,7 @@ use tao::{
     event::{Event, StartCause, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
     platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows},
-    window::{Icon as WindowIcon, ResizeDirection, Theme, Window, WindowBuilder},
+    window::{Fullscreen, Icon as WindowIcon, ResizeDirection, Theme, Window, WindowBuilder},
 };
 use tray_icon::{
     Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
@@ -33,7 +33,7 @@ use windows_sys::Win32::{
         CreateEventW, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, SetEvent, WaitForSingleObject,
     },
     UI::{
-        Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
+        Input::KeyboardAndMouse::{GetKeyState, VK_BROWSER_BACK, VK_BROWSER_FORWARD, VK_BROWSER_REFRESH, VK_CONTROL, VK_F5, VK_LEFT, VK_MENU, VK_RIGHT, VK_SHIFT},
         Shell::ShellExecuteW,
         WindowsAndMessaging::{
             ASFW_ANY, AllowSetForegroundWindow, MB_ICONERROR, MessageBoxW, SW_SHOWNORMAL,
@@ -166,7 +166,8 @@ fn loads(
 }
 
 /// Ctrl+R em qualquer tela reinicia o app, em vez de só recarregar a página.
-fn listen_restart(webview: &WebView, proxy: EventLoopProxy<UserEvent>) {
+/// Com `keep`, a tela também não recarrega nem volta: isso derrubaria a música.
+fn listen_restart(webview: &WebView, proxy: EventLoopProxy<UserEvent>, keep: bool) {
     let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
         let (mut kind, mut key) = (Default::default(), 0);
@@ -182,6 +183,12 @@ fn listen_restart(webview: &WebView, proxy: EventLoopProxy<UserEvent>) {
             {
                 args.SetHandled(true)?;
                 let _ = proxy.send_event(UserEvent::Restart);
+            }
+            let key = key as u16;
+            let leaves = matches!(key, VK_F5 | VK_BROWSER_BACK | VK_BROWSER_FORWARD | VK_BROWSER_REFRESH)
+                || (matches!(key, VK_LEFT | VK_RIGHT) && held(VK_MENU));
+            if keep && leaves {
+                args.SetHandled(true)?;
             }
         }
         Ok(())
@@ -208,6 +215,8 @@ struct Player {
     /// O navegador só carrega áudio de uma página que já esteve visível: na
     /// primeira música, o motor acende fora da área da janela.
     warmed: bool,
+    /// Onde o vídeo da música aparece no layout (x, y, largura, altura em px do CSS).
+    video: Option<[f64; 4]>,
     /// Quando o serviço que ficou de lado volta à página inicial.
     idle_at: Option<Instant>,
     idle: Duration,
@@ -266,11 +275,12 @@ impl Player {
             spotify_busy: false,
             view: View::Ui,
             warmed: false,
+            video: None,
             idle_at: None,
             idle: Duration::from_secs(idle),
         };
         for webview in [&player.ui, &player.engine] {
-            listen_restart(webview, player.proxy.clone());
+            listen_restart(webview, player.proxy.clone(), true);
         }
         player.layout();
         player.park();
@@ -300,7 +310,14 @@ impl Player {
         };
         let place = |on: bool| rect(if on { strip } else { size.height }, size.height - strip);
         let _ = self.ui.set_bounds(rect(0, size.height));
-        let _ = self.engine.set_bounds(place(self.view == View::Site));
+        let scale = self.window.scale_factor();
+        let _ = self.engine.set_bounds(match self.video {
+            Some([x, y, w, h]) if self.view == View::Ui => Rect {
+                position: PhysicalPosition::new((x * scale).round() as i32, (y * scale).round() as i32).into(),
+                size: PhysicalSize::new((w * scale).round() as u32, (h * scale).round() as u32).into(),
+            },
+            _ => place(self.view == View::Site),
+        });
         if let Some(spotify) = &self.spotify {
             let _ = spotify.set_bounds(place(self.view == View::Spotify));
         }
@@ -352,7 +369,7 @@ impl Player {
         self.layout();
         self.park();
         if let Some(spotify) = &self.spotify {
-            listen_restart(spotify, self.proxy.clone());
+            listen_restart(spotify, self.proxy.clone(), false);
             awake(spotify, true);
         }
     }
@@ -434,7 +451,8 @@ impl Player {
     fn refresh(&self, shown: bool) {
         self.layout();
         awake(&self.ui, shown);
-        awake(&self.engine, shown && self.view == View::Site);
+        let watching = self.view == View::Ui && self.video.is_some();
+        awake(&self.engine, shown && (self.view == View::Site || watching));
         if let Some(spotify) = &self.spotify {
             awake(spotify, self.spotify_busy || (shown && self.view == View::Spotify));
         }
@@ -529,7 +547,12 @@ fn main() {
     }
 
     // Instância única: abrir de novo mostra a janela e repassa o link, se houver.
-    let event_name = wide(installer::RUNNING);
+    // Com dados de teste, a cópia não se mistura com o app instalado.
+    let own = |name: &str| match std::env::var("MELYX_DATA") {
+        Ok(_) => wide(&format!("{name}-teste")),
+        Err(_) => wide(name),
+    };
+    let event_name = own(installer::RUNNING);
     let (signal, already_running) = unsafe {
         let handle = CreateEventW(null(), 0, 0, event_name.as_ptr());
         (handle as usize, GetLastError() == ERROR_ALREADY_EXISTS)
@@ -559,7 +582,7 @@ fn main() {
     });
 
     // O instalador e o desinstalador pedem para o app fechar por aqui.
-    let quit = unsafe { CreateEventW(null(), 0, 0, wide(installer::QUIT).as_ptr()) } as usize;
+    let quit = unsafe { CreateEventW(null(), 0, 0, own(installer::QUIT).as_ptr()) } as usize;
     let proxy = event_loop.create_proxy();
     std::thread::spawn(move || {
         if unsafe { WaitForSingleObject(quit as _, INFINITE) } == 0 {
@@ -719,7 +742,7 @@ fn main() {
                 let state = &msg["state"];
                 if !player.warmed && state["moving"] == true && state["time"].as_f64() > Some(0.5) {
                     player.warmed = true;
-                    if player.view != View::Site {
+                    if player.view != View::Site && player.video.is_none() {
                         awake(&player.engine, false);
                     }
                 }
@@ -736,6 +759,10 @@ fn main() {
             }
             Event::UserEvent(UserEvent::Step(name)) => {
                 player.step(name);
+                // Página nova: precisa acender de novo para tocar.
+                if name == "music-start" {
+                    player.warmed = false;
+                }
                 // Na abertura, os dois serviços carregam ao mesmo tempo.
                 if name == "music-start" && player.opening.is_some() && player.spotify.is_none() {
                     player.load_spotify(None);
@@ -773,6 +800,9 @@ fn main() {
                     // Sem a barra do Windows, o layout faz o papel dela.
                     "drag" => drop(player.window.drag_window()),
                     "grow" => drop(player.window.drag_resize_window(ResizeDirection::North)),
+                    "full" => player.window.set_fullscreen(
+                        (msg["on"] == true).then_some(Fullscreen::Borderless(None)),
+                    ),
                     "min" => player.window.set_minimized(true),
                     "max" => player.window.set_maximized(!player.window.is_maximized()),
                     "close" => player.hide(),
@@ -813,6 +843,22 @@ fn main() {
                         run(&player.engine, &json!({ "cmd": "pause" }));
                         if let Some(spotify) = &player.spotify {
                             awake(spotify, true);
+                        }
+                    }
+                    // Mostra só o vídeo do YouTube Music, no lugar da capa.
+                    "video" => {
+                        let rect = msg["rect"].as_array().map(|r| {
+                            std::array::from_fn(|i| r.get(i).and_then(Value::as_f64).unwrap_or(0.0))
+                        });
+                        run(&player.engine, &json!({
+                            "cmd": "stage", "on": rect.is_some(), "tall": msg["tall"], "size": msg["size"],
+                        }));
+                        let same = player.video.is_some() == rect.is_some();
+                        player.video = rect;
+                        if same {
+                            player.layout();
+                        } else {
+                            player.refresh(player.window.is_visible());
                         }
                     }
                     "snap" => player.snap(),

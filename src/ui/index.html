@@ -16,6 +16,9 @@
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></symbol>
   <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
   <symbol id="i-library" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 4.5l4.5 15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
   <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.500"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15.200 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15.200 12 20 12 20z"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500l9 10H21M3 17h3.500l2.500-2.800M13 9.800L15.500 7H21M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></symbol>
@@ -65,9 +68,32 @@
     <button data-go="FEmusic_explore"><svg><use href="#i-explore"/></svg>Explorar</button>
     <button data-go="FEmusic_library_landing"><svg><use href="#i-library"/></svg>Biblioteca</button>
     <h2>Suas playlists</h2>
+    <button id="add-list" hidden><svg><use href="#i-plus"/></svg>Nova playlist</button>
     <div id="playlists"></div>
   </nav>
+  <div class="welcome" id="welcome" role="region" aria-label="Boas-vindas" tabindex="-1">
+    <h1 id="hello"></h1>
+    <p id="vibe"></p>
+    <div class="wel-lists" id="wel-lists"></div>
+    <button class="explore" id="explore" title="Ver as recomendações"><span id="explore-text">Explore mais</span><i></i><svg><use href="#i-down"/></svg></button>
+  </div>
   <main id="main" tabindex="-1"></main>
+  <div class="song" id="song" role="region" aria-label="Música tocando" hidden>
+    <div class="song-now">
+      <div class="look" id="look" role="radiogroup" aria-label="O que mostrar">
+        <button role="radio" id="look-cover" aria-checked="true">Capa</button>
+        <button role="radio" id="look-video" aria-checked="false">Vídeo</button>
+      </div>
+      <img id="song-img" alt="" draggable="false"><div class="film" id="film" hidden></div><strong id="song-title"></strong><span id="song-artist"></span></div>
+    <div class="song-side">
+      <div class="song-tabs" role="tablist">
+        <button role="tab" id="tab-queue" data-tab="queue" aria-controls="pane" aria-selected="true">A seguir</button>
+        <button role="tab" id="tab-lyrics" data-tab="lyrics" aria-controls="pane" aria-selected="false">Letra</button>
+        <button role="tab" id="tab-related" data-tab="related" aria-controls="pane" aria-selected="false">Relacionados</button>
+      </div>
+      <div class="pane" id="pane" role="tabpanel" aria-labelledby="tab-queue" tabindex="-1"></div>
+    </div>
+  </div>
 </div>
 
 <div class="suggest" id="suggest" role="listbox" hidden></div>
@@ -77,6 +103,7 @@
   <div class="now">
     <img id="cover" alt="" hidden>
     <div class="names"><strong id="title">Nada tocando</strong><span id="artist">Escolha uma música para começar</span></div>
+    <button class="icon" id="add" title="Adicionar à playlist" hidden><svg><use href="#i-plus"/></svg></button>
     <button class="icon" id="like" title="Curtir" hidden><svg><use href="#i-heart"/></svg></button>
   </div>
   <div class="ctl">
@@ -91,10 +118,31 @@
     <span class="time" id="time"></span>
     <button class="icon" id="mute" title="Silenciar"><svg><use href="#i-vol"/></svg></button>
     <input type="range" class="vol" id="vol" min="0" max="100" value="100" aria-label="Volume">
+    <button class="icon" id="expand" title="Abrir a página da música" aria-expanded="false" aria-controls="song"><svg><use href="#i-up"/></svg></button>
   </div>
 </footer>
 
 <div class="stage" id="stage" aria-hidden="true" hidden></div>
+<dialog id="new-list" aria-labelledby="new-list-title">
+  <form method="dialog" id="new-list-form">
+    <h2 id="new-list-title">Nova playlist</h2>
+    <label>Nome<input id="new-list-name" type="text" maxlength="150" autocomplete="off" required></label>
+    <label>Quem pode ver<select id="new-list-privacy">
+      <option value="PRIVATE">Só eu</option>
+      <option value="UNLISTED">Quem tiver o link</option>
+      <option value="PUBLIC">Todo mundo</option>
+    </select></label>
+    <p class="error" id="new-list-error" role="alert"></p>
+    <div class="acts"><button type="button" class="quiet" id="new-list-cancel">Cancelar</button><button class="pill" id="new-list-ok">Criar</button></div>
+  </form>
+</dialog>
+<dialog id="add-to" aria-labelledby="add-to-title">
+  <h2 id="add-to-title">Adicionar à playlist</h2>
+  <p class="which" id="add-to-song"></p>
+  <button class="choice" id="add-to-new"><svg><use href="#i-plus"/></svg>Nova playlist</button>
+  <div class="lists" id="add-to-lists"></div>
+  <div class="acts"><button type="button" class="quiet" id="add-to-close">Fechar</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <div class="splash" id="splash">
