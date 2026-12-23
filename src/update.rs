@@ -142,31 +142,45 @@ pub fn apply(data: &Path, args: &[String]) -> bool {
     opened.is_ok()
 }
 
-/// Procura versões novas em segundo plano; `ready` recebe a versão baixada.
-pub fn watch(data: PathBuf, ready: impl Fn(String) + Send + 'static) {
-    let Some(dir) = target() else { return };
+/// O que a procura por versões novas conta para o app.
+pub enum News {
+    /// Consultou (ou desistiu): não há nada para esperar.
+    Nothing,
+    /// Baixando esta versão, em porcentagem.
+    Loading(String, usize),
+    /// Baixada e conferida, pronta para a próxima abertura.
+    Ready(String),
+}
+
+/// Procura versões novas em segundo plano. Com `now`, procura já na abertura.
+pub fn watch(data: PathBuf, now: bool, tell: impl Fn(News) + Send + 'static) {
+    let Some(dir) = target() else { return tell(News::Nothing) };
     std::thread::spawn(move || {
         // Os testes usam um servidor local; a assinatura vale do mesmo jeito.
         let test = std::env::var("MELYX_UPDATE_TEST").ok().filter(|u| u.starts_with("http://127.0.0.1:"));
-        std::thread::sleep(if test.is_some() { Duration::from_secs(1) } else { FIRST });
+        if !now {
+            std::thread::sleep(if test.is_some() { Duration::from_secs(1) } else { FIRST });
+        }
         // Sem permissão para trocar os arquivos, não adianta baixar.
         let probe = dir.join("teste.novo");
         if fs::write(&probe, b"").is_err() {
-            return;
+            return tell(News::Nothing);
         }
         let _ = fs::remove_file(probe);
         let mut newest = current();
         let mut failed = 0;
         loop {
-            let found = download(newest, test.as_deref());
+            let found = download(newest, test.as_deref(), &tell);
             failed = if found.is_none() { failed + 1 } else { 0 };
+            let mut news = News::Nothing;
             if let Some(Some((version, bytes))) = found {
                 let (file, part) = (package_file(&data), data.join("atualizacao.parte"));
                 if fs::write(&part, bytes).and_then(|()| fs::rename(&part, &file)).is_ok() {
                     newest = version;
-                    ready(version.map(|n| n.to_string()).join("."));
+                    news = News::Ready(name(version));
                 }
             }
+            tell(news);
             if failed > RETRIES {
                 failed = 0;
             }
@@ -175,10 +189,15 @@ pub fn watch(data: PathBuf, ready: impl Fn(String) + Send + 'static) {
     });
 }
 
+fn name(version: Version) -> String {
+    version.map(|n| n.to_string()).join(".")
+}
+
 /// `None`: não deu para consultar. `Some(None)`: não há nada mais novo.
-fn download(newest: Version, test: Option<&str>) -> Option<Option<(Version, Vec<u8>)>> {
-    let release: Value = serde_json::from_slice(&get(test.unwrap_or(LATEST), 1 << 20)?).ok()?;
-    if version(release["tag_name"].as_str()?)? <= newest {
+fn download(newest: Version, test: Option<&str>, tell: &dyn Fn(News)) -> Option<Option<(Version, Vec<u8>)>> {
+    let release: Value = serde_json::from_slice(&get(test.unwrap_or(LATEST), 1 << 20, &|_| ())?).ok()?;
+    let offered = version(release["tag_name"].as_str()?)?;
+    if offered <= newest {
         return Some(None);
     }
     let asset = release["assets"].as_array()?.iter().find(|a| a["name"] == PACKAGE)?;
@@ -186,11 +205,19 @@ fn download(newest: Version, test: Option<&str>) -> Option<Option<(Version, Vec<
     if test.is_none() && !url.starts_with(DOWNLOADS) {
         return None;
     }
-    let bytes = get(url, MAX)?;
+    let size = asset["size"].as_u64().unwrap_or(0).max(1) as usize;
+    let shown = std::cell::Cell::new(usize::MAX);
+    let progress = |got: usize| {
+        let pct = (got * 100 / size).min(100);
+        if shown.replace(pct) != pct {
+            tell(News::Loading(name(offered), pct));
+        }
+    };
+    progress(0);
+    let bytes = get(url, MAX, &progress)?;
     let version = open(&bytes)?.version;
     Some((version > newest).then_some((version, bytes)))
 }
-
 /// Fecha a conexão do Windows ao sair de cena.
 struct Handle(*mut core::ffi::c_void);
 
@@ -207,7 +234,7 @@ impl Drop for Handle {
 }
 
 /// Baixa um endereço inteiro, usando o proxy configurado no Windows.
-fn get(url: &str, max: usize) -> Option<Vec<u8>> {
+fn get(url: &str, max: usize, progress: &dyn Fn(usize)) -> Option<Vec<u8>> {
     let (scheme, rest) = url.split_once("://")?;
     let (host, path) = rest.split_once('/')?;
     let secure = scheme == "https";
@@ -262,6 +289,7 @@ fn get(url: &str, max: usize) -> Option<Vec<u8>> {
                 return Some(body);
             }
             body.extend_from_slice(&buffer[..n as usize]);
+            progress(body.len());
             if body.len() > max {
                 return None;
             }

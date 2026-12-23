@@ -52,6 +52,9 @@ const SPOTIFY: &str = "https://open.spotify.com/";
 const IDLE: u64 = 5 * 60;
 /// Altura da faixa de cima, a mesma do CSS (--strip).
 const STRIP: f64 = 52.0;
+/// O app se reabriu sozinho para atualizar. Se a troca falhar, não tenta de novo
+/// por conta própria: fica o botão Atualizar.
+const AUTO: &str = "--auto";
 /// Recurso gravado no .exe por tools/set-icon.ps1.
 const ICON: u16 = 1;
 
@@ -77,9 +80,9 @@ enum UserEvent {
     /// Uma etapa real do carregamento terminou.
     Step(&'static str),
     /// Ctrl+R: fecha e abre o app inteiro, com estes argumentos.
-    Restart(&'static [&'static str]),
-    /// Uma versão nova já foi baixada e conferida.
-    Update(String),
+    Restart(Vec<String>),
+    /// O que a procura por versões novas encontrou.
+    Update(update::News),
     /// Novo quadro da tela enquanto a janela cresce.
     Frame,
 }
@@ -182,7 +185,7 @@ fn listen_restart(webview: &WebView, proxy: EventLoopProxy<UserEvent>, keep: boo
                 && !held(VK_MENU)
             {
                 args.SetHandled(true)?;
-                let _ = proxy.send_event(UserEvent::Restart(&[]));
+                let _ = proxy.send_event(UserEvent::Restart(Vec::new()));
             }
             let key = key as u16;
             let leaves = matches!(key, VK_F5 | VK_BROWSER_BACK | VK_BROWSER_FORWARD | VK_BROWSER_REFRESH)
@@ -247,9 +250,10 @@ impl Player {
             .with_custom_protocol("melyx".into(), |_, req| serve(req.uri().path()))
             .with_url("melyx://localhost/")
             .with_initialization_script(format!(
-                "window.opening={};window.version={}",
+                "window.opening={};window.version={};window.retried={}",
                 json!(full),
-                json!(env!("CARGO_PKG_VERSION"))
+                json!(env!("CARGO_PKG_VERSION")),
+                std::env::args().any(|a| a == AUTO)
             ))
             .with_navigation_handler(|url| {
                 url.starts_with("http://melyx.localhost/") || url.starts_with("melyx://localhost/")
@@ -641,8 +645,8 @@ fn main() {
     }
 
     let proxy = event_loop.create_proxy();
-    update::watch(data_dir.clone(), move |version| {
-        let _ = proxy.send_event(UserEvent::Update(version));
+    update::watch(data_dir.clone(), !start_hidden, move |news| {
+        let _ = proxy.send_event(UserEvent::Update(news));
     });
 
     let context = WebContext::new(Some(data_dir));
@@ -658,8 +662,9 @@ fn main() {
     let mut update = None;
     let mut preparing = false;
     let mut shown = start_hidden;
-    // Uma tentativa só (--auto): se a troca falhar, fica o botão Atualizar.
-    let mut untouched = start_hidden && !args.iter().any(|a| a == "--auto");
+    let mut untouched = start_hidden && !args.iter().any(|a| a == AUTO);
+    // Link que abriu o app: segue junto se a abertura virar uma atualização.
+    let mut first_link = pending_link.clone();
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -712,15 +717,21 @@ fn main() {
                     _ => player.ui.focus(),
                 };
             }
-            Event::UserEvent(UserEvent::Update(version)) => {
-                // Abriu com o Windows e ninguém usou ainda: troca agora, sem aparecer.
-                if untouched {
-                    let _ = player.proxy.send_event(UserEvent::Restart(&["--tray", "--auto"]));
+            Event::UserEvent(UserEvent::Update(news)) => match news {
+                update::News::Nothing => player.step("update"),
+                update::News::Loading(version, pct) => {
+                    player.tell(&json!({ "ev": "updating", "version": version, "pct": pct }));
                 }
-                player.tell(&json!({ "ev": "update", "version": version }));
-                update = Some(version);
-            }
-            Event::UserEvent(UserEvent::Restart(args)) => {
+                update::News::Ready(version) => {
+                    // Abriu com o Windows e ninguém usou ainda: troca agora, sem aparecer.
+                    if untouched {
+                        let args = vec!["--tray".to_owned(), AUTO.to_owned()];
+                        let _ = player.proxy.send_event(UserEvent::Restart(args));
+                    }
+                    player.tell(&json!({ "ev": "update", "version": version }));
+                    update = Some(version);
+                }
+            },            Event::UserEvent(UserEvent::Restart(args)) => {
                 let again = std::env::current_exe().and_then(|exe| {
                     std::process::Command::new(exe)
                         .args(args)
@@ -743,6 +754,7 @@ fn main() {
                     if ui_ready {
                         player.tell(&json!({ "ev": "link", "url": link }));
                     } else {
+                        first_link = Some(link.clone());
                         pending_link = Some(link);
                     }
                 }
@@ -822,7 +834,12 @@ fn main() {
                     "max" => player.window.set_maximized(!player.window.is_maximized()),
                     "close" => player.hide(),
                     // Reabrir já troca os arquivos pela versão baixada.
-                    "update" => drop(player.proxy.send_event(UserEvent::Restart(&[]))),
+                    "update" => drop(player.proxy.send_event(UserEvent::Restart(Vec::new()))),
+                    // A abertura esperou o download: reabre já na versão nova.
+                    "update-now" => {
+                        let args = [Some(AUTO.to_owned()), first_link.take()].into_iter().flatten().collect();
+                        let _ = player.proxy.send_event(UserEvent::Restart(args));
+                    }
                     "painted" => {
                         if !std::mem::replace(&mut shown, true) {
                             player.show();

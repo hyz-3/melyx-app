@@ -314,6 +314,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1
 .word { position: absolute; left: 0; right: 0; top: calc(50% - 24px); translate: 0 -50%; text-align: center; font: 700 40px/1 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: .13em; }
 .drawn .word { display: none; }
 .load { position: absolute; left: calc(50% - 98px); top: calc(50% + 40px); width: 196px; height: 4px; border-radius: 2px; background: var(--lift2); }
+.say { position: absolute; left: 0; right: 0; top: calc(50% + 58px); text-align: center; font-size: 12px; color: var(--dim); }
 .load i { position: absolute; inset: 0; clip-path: inset(0 100% 0 0 round 2px); transition: clip-path .45s cubic-bezier(.2, .7, .3, 1);
   background: linear-gradient(90deg, #ff1a5c, #ff3333 17%, #ff8524 33%, #ffe624 50%, #6beb57 67%, #17d67a 83%, #1affbd); }
 

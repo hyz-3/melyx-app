@@ -7,7 +7,7 @@ const boot = (() => {
   const logo = document.querySelector('.logo');
   if (!window.opening) {
     root.remove();
-    return { on: false, step() {}, opened() {}, later: () => false };
+    return { on: false, step() {}, opened() {}, later: () => false, updating() {}, updated: () => false };
   }
 
   // ---------- Progresso: cada etapa vale quando acontece ----------
@@ -19,6 +19,7 @@ const boot = (() => {
     'spotify-start': 6, 'spotify-page': 10, // Spotify respondeu / carregou
     'spotify-ready': 12, // página montada, com a sessão restaurada se houver
     'spotify-photo': 6, // pronto para a troca animada
+    update: 6, // procurou versão nova
   };
   const total = Object.values(STEPS).reduce((a, b) => a + b);
   const bar = document.getElementById('load');
@@ -27,16 +28,45 @@ const boot = (() => {
   let stuck = 0;
   let closing = false;
 
+  // Versão nova chegando: a abertura espera por ela e o app reabre atualizado.
+  // Se o download parar, segue com a versão atual; depois aparece o botão Atualizar.
+  const say = document.getElementById('say');
+  let updating = false;
+  let left = false;
+  let sent = false;
+  let last = -1;
+  function draw(pct) {
+    bar.setAttribute('aria-valuenow', pct);
+    fill.style.clipPath = `inset(0 ${100 - pct}% 0 0 round 2px)`;
+  }
+  function giveUp() {
+    updating = false;
+    left = true;
+    say.textContent = '';
+    step('update');
+  }
+  function loading(version, pct) {
+    if (closing || left || window.retried || pct === last) return;
+    last = pct;
+    updating = true;
+    say.textContent = `Atualizando para v${version}`;
+    draw(pct);
+    clearTimeout(stuck);
+    stuck = setTimeout(giveUp, 8000);
+  }
+
   function step(name) {
+    if (name === 'update' && updating) return giveUp();
     if (closing || !(name in STEPS) || done.has(name)) return;
     done.add(name);
     performance.mark(`abertura:${name}`);
     // Sem internet, ou com um serviço fora do ar, não prende ninguém aqui.
+    if (updating) return;
     clearTimeout(stuck);
-    stuck = setTimeout(finish, 12000);
+    // Com o app pronto, a procura por atualização não segura a abertura.
+    stuck = setTimeout(finish, done.size === Object.keys(STEPS).length - 1 && !done.has('update') ? 2500 : 12000);
     const pct = Math.round(([...done].reduce((a, n) => a + STEPS[n], 0) / total) * 100);
-    bar.setAttribute('aria-valuenow', pct);
-    fill.style.clipPath = `inset(0 ${100 - pct}% 0 0 round 2px)`;
+    draw(pct);
     if (pct === 100) finish();
   }
 
@@ -118,7 +148,20 @@ const boot = (() => {
     .then(() => { post({ app: 'painted' }); step('layout'); });
 
   const boot = {
-    on: true, step, opened: () => grown(),
+    on: true, step, opened: () => grown(), updating: loading,
+    /** A versão nova chegou: devolve se o app vai reabrir por causa dela. */
+    updated() {
+      if (closing || left || window.retried) { step('update'); return false; }
+      if (sent) return true;
+      sent = true;
+      clearTimeout(stuck);
+      // Se não conseguir reabrir, a versão atual abre normalmente.
+      stuck = setTimeout(giveUp, 8000);
+      updating = true;
+      draw(100);
+      post({ app: 'update-now' });
+      return true;
+    },
     /** Guarda para depois da abertura; devolve se guardou. */
     later(go) { if (boot.on) queue.push(go); return boot.on; },
   };

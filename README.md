@@ -37,7 +37,7 @@ Precisa de Windows 10 ou 11 de 64 bits e do WebView2, que normalmente já vem no
 
 ## Atualizações
 
-O app procura versões novas ao abrir e a cada 6 horas, baixa em segundo plano e mostra o botão **Atualizar**. Quando ele abre junto com o Windows e ainda não foi usado, a troca acontece sozinha, sem abrir janela. Só aceita pacotes assinados com a chave do projeto (`src/update.pub`).
+O app procura versões novas ao abrir e se atualiza sozinho na tela de abertura. Se abriu junto com o Windows, faz isso na bandeja, sem abrir janela. Depois, procura a cada 6 horas e mostra o botão **Atualizar**, para não cortar a música. Só aceita pacotes assinados com a chave do projeto (`src/update.pub`).
 
 ## Compilar
 

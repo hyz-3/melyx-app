@@ -1188,7 +1188,9 @@ const on = {
     clearTimeout(w.timer);
     m.error ? w.fail(new Error(m.error)) : w.ok(m.data);
   },
+  updating: (m) => boot.updating(m.version, m.pct),
   update(m) {
+    boot.updated();
     $('update').title = `A versão ${m.version} está pronta. Clique para reiniciar o app.`;
     $('update').hidden = false;
   },
