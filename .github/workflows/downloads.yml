@@ -1,0 +1,46 @@
+# Desenha o selo de downloads do README e guarda no ramo "badges".
+# Conta só o instalador: o melyx-update.bin é baixado pelas atualizações automáticas.
+name: Selo de downloads
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/downloads.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: downloads
+
+jobs:
+  selo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Desenhar e publicar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].assets[] | select(.name == "MELYX-Instalador.exe") | .download_count' | awk '{ s += $1 } END { print s + 0 }')
+          t=$(LC_ALL=C awk -v n="$n" 'BEGIN { if (n >= 1e6) { v = int(n / 1e5) / 10; u = "M" } else if (n >= 1e3) { v = int(n / 100) / 10; u = "K" } else { v = n; u = "" } print v u }')
+          w=$((22 + 8 * ${#t})); all=$((116 + w)); tw=$((8 * ${#t}))
+          mkdir -p selo && cd selo
+          cat > downloads.svg <<EOF
+          <svg xmlns="http://www.w3.org/2000/svg" width="$all" height="28" role="img" aria-label="Downloads: $t">
+          <title>Downloads: $t</title>
+          <path fill="#555" d="M0 0h116v28H0z"/><path fill="#4c1" d="M116 0h${w}v28H116z"/>
+          <path fill="none" stroke="#fff" stroke-width="2" d="M16 7v9m-4-4 4 4 4-4M10 20h12"/>
+          <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="10" text-anchor="middle">
+          <text x="69" y="18" textLength="78">DOWNLOADS</text>
+          <text x="$((116 + w / 2))" y="18" textLength="$tw" font-weight="bold">$t</text>
+          </g></svg>
+          EOF
+          git init -q -b badges
+          git add downloads.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Downloads: $n"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges
+          echo "Downloads: $n"

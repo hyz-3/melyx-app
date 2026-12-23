@@ -6,6 +6,8 @@ YouTube Music e Spotify em um só app para Windows, com troca rápida entre os d
 
 **[Baixar em melyx.vercel.app](https://melyx.vercel.app)**
 
+[![Downloads](https://raw.githubusercontent.com/hyz-3/melyx-app/badges/downloads.svg)](https://github.com/hyz-3/melyx-app/releases/latest)
+
 > **Projeto não oficial.** O MELYX não tem ligação com Google, YouTube ou Spotify, nem é apoiado por eles. As marcas pertencem aos seus donos.
 
 ## O que ele faz
