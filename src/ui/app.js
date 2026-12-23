@@ -1199,6 +1199,7 @@ const on = {
   site: () => { if (!boot.later(site)) site(); },
 };
 
+$('ver').textContent = window.version ? `v${window.version}` : '';
 let late = false;
 const slow = setTimeout(() => { late = true; if (atHome()) setScreen('discover'); message('O YouTube Music está demorando', 'Confira a internet ou abra o visual original para ver o que aconteceu.', el('button', { class: 'pill', textContent: 'Abrir visual original', onclick: site })); }, 25000);
 setMode('music');

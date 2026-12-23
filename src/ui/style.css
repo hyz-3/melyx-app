@@ -54,6 +54,7 @@ svg .f { fill: currentColor; }
 .thumb::before { content: ''; position: absolute; inset: 1px; z-index: -1; border-radius: inherit; background: inherit; filter: blur(9px); opacity: .6; }
 .switch { isolation: isolate; }
 [data-turn=spotify] .thumb { transform: translateX(101px); background-position: 100% 50%; }
+.ver { flex: none; margin-right: -4px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .win { display: flex; align-self: stretch; flex: none; }
 .win button { width: 46px; display: grid; place-items: center; color: var(--dim); }
 .win button:hover { color: var(--ink); background: var(--lift2); }

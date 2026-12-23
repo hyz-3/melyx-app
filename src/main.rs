@@ -76,8 +76,8 @@ enum UserEvent {
     Snapshot(Value),
     /// Uma etapa real do carregamento terminou.
     Step(&'static str),
-    /// Ctrl+R: fecha e abre o app inteiro.
-    Restart,
+    /// Ctrl+R: fecha e abre o app inteiro, com estes argumentos.
+    Restart(&'static [&'static str]),
     /// Uma versão nova já foi baixada e conferida.
     Update(String),
     /// Novo quadro da tela enquanto a janela cresce.
@@ -182,7 +182,7 @@ fn listen_restart(webview: &WebView, proxy: EventLoopProxy<UserEvent>, keep: boo
                 && !held(VK_MENU)
             {
                 args.SetHandled(true)?;
-                let _ = proxy.send_event(UserEvent::Restart);
+                let _ = proxy.send_event(UserEvent::Restart(&[]));
             }
             let key = key as u16;
             let leaves = matches!(key, VK_F5 | VK_BROWSER_BACK | VK_BROWSER_FORWARD | VK_BROWSER_REFRESH)
@@ -246,7 +246,11 @@ impl Player {
         let ui = builder(&mut context)
             .with_custom_protocol("melyx".into(), |_, req| serve(req.uri().path()))
             .with_url("melyx://localhost/")
-            .with_initialization_script(format!("window.opening={}", json!(full)))
+            .with_initialization_script(format!(
+                "window.opening={};window.version={}",
+                json!(full),
+                json!(env!("CARGO_PKG_VERSION"))
+            ))
             .with_navigation_handler(|url| {
                 url.starts_with("http://melyx.localhost/") || url.starts_with("melyx://localhost/")
             })
@@ -654,6 +658,8 @@ fn main() {
     let mut update = None;
     let mut preparing = false;
     let mut shown = start_hidden;
+    // Uma tentativa só (--auto): se a troca falhar, fica o botão Atualizar.
+    let mut untouched = start_hidden && !args.iter().any(|a| a == "--auto");
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -707,12 +713,17 @@ fn main() {
                 };
             }
             Event::UserEvent(UserEvent::Update(version)) => {
+                // Abriu com o Windows e ninguém usou ainda: troca agora, sem aparecer.
+                if untouched {
+                    let _ = player.proxy.send_event(UserEvent::Restart(&["--tray", "--auto"]));
+                }
                 player.tell(&json!({ "ev": "update", "version": version }));
                 update = Some(version);
             }
-            Event::UserEvent(UserEvent::Restart) => {
+            Event::UserEvent(UserEvent::Restart(args)) => {
                 let again = std::env::current_exe().and_then(|exe| {
                     std::process::Command::new(exe)
+                        .args(args)
                         .arg(format!("--after={}", std::process::id()))
                         .spawn()
                 });
@@ -725,6 +736,7 @@ fn main() {
                 }
             }
             Event::UserEvent(UserEvent::Show) => {
+                untouched = false;
                 player.show();
                 if let Ok(link) = fs::read_to_string(&link_file) {
                     let _ = fs::remove_file(&link_file);
@@ -740,6 +752,9 @@ fn main() {
             }
             Event::UserEvent(UserEvent::FromEngine(msg)) => {
                 let state = &msg["state"];
+                if state["playing"] == true {
+                    untouched = false;
+                }
                 if !player.warmed && state["moving"] == true && state["time"].as_f64() > Some(0.5) {
                     player.warmed = true;
                     if player.view != View::Site && player.video.is_none() {
@@ -807,7 +822,7 @@ fn main() {
                     "max" => player.window.set_maximized(!player.window.is_maximized()),
                     "close" => player.hide(),
                     // Reabrir já troca os arquivos pela versão baixada.
-                    "update" => drop(player.proxy.send_event(UserEvent::Restart)),
+                    "update" => drop(player.proxy.send_event(UserEvent::Restart(&[]))),
                     "painted" => {
                         if !std::mem::replace(&mut shown, true) {
                             player.show();
@@ -883,8 +898,12 @@ fn main() {
                 }
             }
             Event::UserEvent(UserEvent::Menu(id)) => match id.as_str() {
-                "open" => player.show(),
+                "open" => {
+                    untouched = false;
+                    player.show();
+                }
                 "site" => {
+                    untouched = false;
                     player.show();
                     player.tell(&json!({ "ev": "site" }));
                 }
@@ -896,7 +915,10 @@ fn main() {
                     tray.take();
                     *control_flow = ControlFlow::Exit;
                 }
-                cmd => player.control(cmd),
+                cmd => {
+                    untouched = false;
+                    player.control(cmd);
+                }
             },
             _ => {}
         }

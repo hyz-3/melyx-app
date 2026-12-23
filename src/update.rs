@@ -35,6 +35,9 @@ const PACKAGE: &str = "melyx-update.bin";
 const KEY: &[u8; 32] = include_bytes!("update.pub");
 const MAX: usize = 64 << 20;
 const FIRST: Duration = Duration::from_secs(20);
+/// Ao ligar o PC, a internet pode demorar: tenta de novo antes de esperar horas.
+const RETRY: Duration = Duration::from_secs(60);
+const RETRIES: u32 = 15;
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 type Version = [u32; 3];
@@ -153,23 +156,30 @@ pub fn watch(data: PathBuf, ready: impl Fn(String) + Send + 'static) {
         }
         let _ = fs::remove_file(probe);
         let mut newest = current();
+        let mut failed = 0;
         loop {
-            if let Some((version, bytes)) = download(newest, test.as_deref()) {
+            let found = download(newest, test.as_deref());
+            failed = if found.is_none() { failed + 1 } else { 0 };
+            if let Some(Some((version, bytes))) = found {
                 let (file, part) = (package_file(&data), data.join("atualizacao.parte"));
                 if fs::write(&part, bytes).and_then(|()| fs::rename(&part, &file)).is_ok() {
                     newest = version;
                     ready(version.map(|n| n.to_string()).join("."));
                 }
             }
-            std::thread::sleep(EVERY);
+            if failed > RETRIES {
+                failed = 0;
+            }
+            std::thread::sleep(if failed > 0 { RETRY } else { EVERY });
         }
     });
 }
 
-fn download(newest: Version, test: Option<&str>) -> Option<(Version, Vec<u8>)> {
+/// `None`: não deu para consultar. `Some(None)`: não há nada mais novo.
+fn download(newest: Version, test: Option<&str>) -> Option<Option<(Version, Vec<u8>)>> {
     let release: Value = serde_json::from_slice(&get(test.unwrap_or(LATEST), 1 << 20)?).ok()?;
     if version(release["tag_name"].as_str()?)? <= newest {
-        return None;
+        return Some(None);
     }
     let asset = release["assets"].as_array()?.iter().find(|a| a["name"] == PACKAGE)?;
     let url = asset["browser_download_url"].as_str()?;
@@ -178,7 +188,7 @@ fn download(newest: Version, test: Option<&str>) -> Option<(Version, Vec<u8>)> {
     }
     let bytes = get(url, MAX)?;
     let version = open(&bytes)?.version;
-    (version > newest).then_some((version, bytes))
+    Some((version > newest).then_some((version, bytes)))
 }
 
 /// Fecha a conexão do Windows ao sair de cena.
