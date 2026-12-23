@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MELYX para Windows</title>
+<meta name="description" content="YouTube Music e Spotify no mesmo app para Windows. Gratuito e de código aberto.">
+<meta property="og:title" content="MELYX para Windows">
+<meta property="og:description" content="YouTube Music e Spotify no mesmo app para Windows. Gratuito e de código aberto.">
+<meta name="theme-color" content="#100e14">
+<link rel="icon" href="logo.png">
+<style>
+:root { color-scheme: dark; --ink: #f4f0ee; --dim: #b3a9ae; --base: #100e14; --line: rgb(255 240 245 / .13);
+  --brand: linear-gradient(90deg, #ff1a5c, #ff3333 17%, #ff8524 33%, #ffe624 50%, #6beb57 67%, #17d67a 83%, #1affbd); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--base); color: var(--ink); font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; line-height: 1.08; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.4vw, 64px); }
+h2 { font-size: clamp(27px, 3.2vw, 38px); }
+h3 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 0; color: var(--dim); max-width: 62ch; }
+a { color: inherit; text-underline-offset: 4px; }
+a:focus-visible { outline: 3px solid #ffe624; outline-offset: 4px; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+header span { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; }
+header img { width: 62px; }
+header a { padding: 10px 0; color: var(--dim); }
+.hero { text-align: center; padding-top: clamp(28px, 5vw, 64px); }
+.hero p { margin: 20px auto 30px; font-size: 19px; }
+.get { display: inline-block; padding: 15px 30px; border-radius: 999px; background: var(--ink); color: #100e14; font-weight: 700; font-size: 18px; text-decoration: none; }
+.get:hover { background: #fff; }
+.hero .fine { font-size: 15px; margin: 14px auto 0; }
+.shot { border-radius: 14px; border: 1px solid var(--line); width: 100%; }
+.hero .shot { margin-top: clamp(36px, 5vw, 60px); }
+body::before { content: ""; display: block; height: 4px; background: var(--brand); }
+section { padding-block: clamp(56px, 8vw, 104px) 0; }
+.song { display: grid; grid-template-columns: 5fr 8fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+.song p { margin-top: 16px; }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px clamp(24px, 4vw, 48px); margin: 36px 0 0; }
+dt { font-weight: 700; font-size: 18px; }
+dd { margin: 4px 0 0; color: var(--dim); }
+ol { margin: 30px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+li { display: grid; grid-template-columns: 1fr 2fr; gap: 6px 32px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+li h3 { margin: 0; }
+.end { text-align: center; }
+.end .get { margin-top: 26px; }
+footer { margin-top: clamp(56px, 8vw, 104px); border-top: 1px solid var(--line); padding: 28px 0 44px; font-size: 15px; }
+footer p + p { margin-top: 10px; }
+footer a { color: var(--ink); }
+@media (max-width: 820px) { .song, li { grid-template-columns: 1fr; } dl { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { dl { grid-template-columns: 1fr; gap: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span><img src="logo.png" width="312" height="144" alt="">MELYX</span>
+    <a href="https://github.com/hyz-3/melyx-app">Código no GitHub</a>
+  </header>
+  <main>
+    <div class="hero">
+      <h1>YouTube Music e Spotify no mesmo app</h1>
+      <p>Troque de um para o outro com um botão, com as suas duas contas conectadas.</p>
+      <a class="get" href="https://github.com/hyz-3/melyx-app/releases/latest/download/MELYX-Instalador.exe">Baixar para Windows</a>
+      <p class="fine">Grátis. Windows 10 ou 11 de 64 bits, 5 MB.</p>
+      <img class="shot" src="inicio.jpg" width="1860" height="1245" alt="Tela inicial do MELYX, com saudação, playlists e o player embaixo">
+    </div>
+
+    <section class="song">
+      <div>
+        <h2>A música em primeiro plano</h2>
+        <p>Clique na barra do player para ver a fila, a letra e as músicas relacionadas. Se houver vídeo, assista ali mesmo, com legendas, modo teatro ou tela cheia.</p>
+      </div>
+      <img class="shot" src="musica.jpg" width="1860" height="1245" loading="lazy" alt="Página da música no MELYX, com a capa grande e a fila ao lado">
+    </section>
+
+    <section>
+      <h2>Feito para ficar aberto</h2>
+      <dl>
+        <div><dt>Toca com a janela fechada</dt><dd>O MELYX continua na bandeja, perto do relógio.</dd></div>
+        <div><dt>Abre com o Windows</dt><dd>Ligue ou desligue quando quiser, no menu da bandeja.</dd></div>
+        <div><dt>Atualiza sozinho</dt><dd>As versões novas chegam quando você abre o app.</dd></div>
+        <div><dt>Playlists</dt><dd>Crie, adicione músicas e receba sugestões para completar.</dd></div>
+        <div><dt>Links dos dois serviços</dt><dd>Cole na busca e o app abre no lugar certo.</dd></div>
+        <div><dt>Login no seu computador</dt><dd>Seus acessos ficam salvos só no seu PC.</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Como instalar</h2>
+      <ol>
+        <li><h3>Baixe e abra o instalador</h3><p>O arquivo se chama MELYX-Instalador.exe.</p></li>
+        <li><h3>Se o Windows mostrar um aviso</h3><p>O instalador não tem a assinatura digital paga, então pode aparecer “O Windows protegeu o computador”. Se você baixou por esta página, clique em Mais informações e depois em Executar assim mesmo.</p></li>
+        <li><h3>Escolha o tipo de instalação</h3><p>Completa instala para o seu usuário, sem pedir administrador. Portátil deixa tudo em uma pasta que você escolhe.</p></li>
+      </ol>
+    </section>
+
+    <section class="end">
+      <h2>Pronto para ouvir?</h2>
+      <a class="get" href="https://github.com/hyz-3/melyx-app/releases/latest/download/MELYX-Instalador.exe">Baixar para Windows</a>
+    </section>
+  </main>
+  <footer>
+    <p>Projeto não oficial. O MELYX não tem ligação com Google, YouTube ou Spotify, nem é apoiado por eles. As marcas e as capas pertencem aos seus donos.</p>
+    <p>O layout do YouTube Music usa uma API não oficial, o que pode violar os termos do YouTube, e pode parar de funcionar se o site mudar. O app não bloqueia anúncios nem baixa músicas.</p>
+    <p><a href="https://github.com/hyz-3/melyx-app">Código aberto, licença GPL-3.0</a></p>
+  </footer>
+</div>
+</body>
+</html>

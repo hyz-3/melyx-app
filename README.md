@@ -4,6 +4,8 @@
 
 YouTube Music e Spotify em um só app para Windows, com troca rápida entre os dois.
 
+**[Baixar em melyx.vercel.app](https://melyx.vercel.app)**
+
 > **Projeto não oficial.** O MELYX não tem ligação com Google, YouTube ou Spotify, nem é apoiado por eles. As marcas pertencem aos seus donos.
 
 ## O que ele faz
@@ -21,10 +23,10 @@ O Spotify aparece pelo site oficial dele, dentro do app.
 
 ## Instalar
 
-1. Baixe o `MELYX-Instalador.exe` na [última versão](https://github.com/hyz-3/melyx-app/releases/latest).
+1. Baixe o `MELYX-Instalador.exe` em [melyx.vercel.app](https://melyx.vercel.app) ou na [última versão](https://github.com/hyz-3/melyx-app/releases/latest).
 2. Escolha **Completa** (só para o seu usuário, sem pedir administrador) ou **Portátil** (tudo em uma pasta).
 
-O instalador não tem assinatura digital da Microsoft, então o Windows pode mostrar "O Windows protegeu o computador". Só continue se você baixou o arquivo desta página.
+O instalador não tem assinatura digital da Microsoft, então o Windows pode mostrar "O Windows protegeu o computador". Só continue se você baixou o arquivo desta página ou do site do projeto.
 
 Precisa de Windows 10 ou 11 de 64 bits e do WebView2, que normalmente já vem no sistema.
 
